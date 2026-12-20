@@ -82,19 +82,12 @@
   .all:hover { filter: brightness(1.08); }
   .all.copied { background: var(--ok); border-color: var(--ok); color: var(--accent-ink); }
   .status { min-height: 1.5em; margin-top: 12px; text-align: center; color: var(--muted); font-size: .9rem; }
-  .locked { text-align: center; margin-top: 20vh; }
-  .locked p { color: var(--muted); }
   [hidden] { display: none !important; }
 </style>
 </head>
 <body>
 <main>
-  <section id="locked" class="locked" hidden>
-    <h1>Acceso solo con código QR</h1>
-    <p>Escanea el código QR para ver los datos de transferencia.</p>
-  </section>
-
-  <section id="content" hidden>
+  <section id="content">
     <h1 id="titulo">Datos de transferencia</h1>
     <p class="sub">Toca “Copiar” junto a cada dato.</p>
     <div class="list" id="lista"></div>
@@ -104,28 +97,19 @@
 </main>
 
 <script>
-  /* ============ EDITA SOLO ESTA SECCIÓN ============ */
-  // Clave que va dentro del QR. Cámbiala por algo largo y aleatorio.
-  const CLAVE = "cambia-esta-clave-por-una-larga-y-aleatoria";
 
   const TITULO = "Datos de transferencia";
   const DATOS = [
-    { etiqueta: "Nombre",          valor: "Nombre Apellido" },
-    { etiqueta: "RUT",             valor: "12.345.678-9" },
-    { etiqueta: "Banco",           valor: "Banco Ejemplo" },
+    { etiqueta: "Nombre",          valor: "Juana Lorena" },
+    { etiqueta: "RUT",             valor: "10.983.449-1" },
+    { etiqueta: "Banco",           valor: "Banco Estado" },
     { etiqueta: "Tipo de cuenta",  valor: "Cuenta Vista" },
-    { etiqueta: "N° de cuenta",    valor: "000123456789" },
-    { etiqueta: "Correo",          valor: "correo@ejemplo.cl" }
+    { etiqueta: "N° de cuenta",    valor: "00010983449" },
+    { etiqueta: "Correo",          valor: "lore.dorcas@hotmail.com" }
   ];
-  /* ================================================= */
+ 
 
-  const params = new URLSearchParams(location.search);
-  const autorizado = params.get("k") === CLAVE;
-
-  if (!autorizado) {
-    document.getElementById("locked").hidden = false;
-  } else {
-    document.getElementById("content").hidden = false;
+  (function () {
     document.getElementById("titulo").textContent = TITULO;
     const lista = document.getElementById("lista");
     const estado = document.getElementById("estado");
@@ -186,7 +170,7 @@
       if (await copiar(texto)) marcar(todo, "Copiar todos los datos", "Todos los datos copiados");
       else estado.textContent = "No se pudo copiar. Copia los datos uno a uno.";
     });
-  }
+  })();
 </script>
 </body>
 </html>
