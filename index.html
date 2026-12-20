@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Datos de transferencia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F4F6F8;
+    --surface: #FFFFFF;
+    --ink: #14202B;
+    --muted: #5B6B78;
+    --line: #D9E0E6;
+    --accent: #0F6B63;
+    --accent-ink: #FFFFFF;
+    --ok: #1B7F3B;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #10181F;
+      --surface: #18232D;
+      --ink: #EAF0F4;
+      --muted: #96A7B4;
+      --line: #2B3B48;
+      --accent: #3FB5A8;
+      --accent-ink: #08201D;
+      --ok: #5FD38A;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    line-height: 1.5;
+    padding: 24px 16px 48px;
+    min-height: 100vh;
+  }
+  main { max-width: 480px; margin: 0 auto; }
+  h1 { font-size: 1.5rem; line-height: 1.25; margin: 8px 0 4px; font-weight: 600; }
+  .sub { color: var(--muted); margin: 0 0 24px; }
+  .list {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .row {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  .row:last-child { border-bottom: 0; }
+  .label { font-size: .85rem; color: var(--muted); }
+  .value {
+    font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+    font-weight: 500; font-size: 1.05rem; word-break: break-all;
+  }
+  .row .text { min-width: 0; }
+  button {
+    font: inherit; cursor: pointer;
+    border-radius: 8px; border: 1px solid var(--line);
+    background: transparent; color: var(--ink);
+    padding: 8px 14px; min-height: 44px; min-width: 88px;
+    transition: background-color .15s, border-color .15s, color .15s;
+  }
+  button:hover { border-color: var(--accent); }
+  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  button.copied { border-color: var(--ok); color: var(--ok); }
+  .all {
+    width: 100%; margin-top: 16px; min-height: 52px;
+    background: var(--accent); color: var(--accent-ink);
+    border-color: var(--accent); font-weight: 600; font-size: 1rem;
+  }
+  .all:hover { filter: brightness(1.08); }
+  .all.copied { background: var(--ok); border-color: var(--ok); color: var(--accent-ink); }
+  .status { min-height: 1.5em; margin-top: 12px; text-align: center; color: var(--muted); font-size: .9rem; }
+  .locked { text-align: center; margin-top: 20vh; }
+  .locked p { color: var(--muted); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <section id="locked" class="locked" hidden>
+    <h1>Acceso solo con código QR</h1>
+    <p>Escanea el código QR para ver los datos de transferencia.</p>
+  </section>
+
+  <section id="content" hidden>
+    <h1 id="titulo">Datos de transferencia</h1>
+    <p class="sub">Toca “Copiar” junto a cada dato.</p>
+    <div class="list" id="lista"></div>
+    <button class="all" id="copiarTodo" type="button">Copiar todos los datos</button>
+    <div class="status" id="estado" role="status" aria-live="polite"></div>
+  </section>
+</main>
+
+<script>
+  /* ============ EDITA SOLO ESTA SECCIÓN ============ */
+  // Clave que va dentro del QR. Cámbiala por algo largo y aleatorio.
+  const CLAVE = "cambia-esta-clave-por-una-larga-y-aleatoria";
+
+  const TITULO = "Datos de transferencia";
+  const DATOS = [
+    { etiqueta: "Nombre",          valor: "Nombre Apellido" },
+    { etiqueta: "RUT",             valor: "12.345.678-9" },
+    { etiqueta: "Banco",           valor: "Banco Ejemplo" },
+    { etiqueta: "Tipo de cuenta",  valor: "Cuenta Vista" },
+    { etiqueta: "N° de cuenta",    valor: "000123456789" },
+    { etiqueta: "Correo",          valor: "correo@ejemplo.cl" }
+  ];
+  /* ================================================= */
+
+  const params = new URLSearchParams(location.search);
+  const autorizado = params.get("k") === CLAVE;
+
+  if (!autorizado) {
+    document.getElementById("locked").hidden = false;
+  } else {
+    document.getElementById("content").hidden = false;
+    document.getElementById("titulo").textContent = TITULO;
+    const lista = document.getElementById("lista");
+    const estado = document.getElementById("estado");
+
+    async function copiar(texto) {
+      try {
+        await navigator.clipboard.writeText(texto);
+        return true;
+      } catch (e) {
+        const ta = document.createElement("textarea");
+        ta.value = texto;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        let ok = false;
+        try { ok = document.execCommand("copy"); } catch (_) {}
+        document.body.removeChild(ta);
+        return ok;
+      }
+    }
+
+    function marcar(btn, textoOriginal, mensaje) {
+      btn.classList.add("copied");
+      btn.textContent = "Copiado";
+      estado.textContent = mensaje;
+      setTimeout(() => {
+        btn.classList.remove("copied");
+        btn.textContent = textoOriginal;
+        estado.textContent = "";
+      }, 1800);
+    }
+
+    DATOS.forEach(d => {
+      const fila = document.createElement("div");
+      fila.className = "row";
+      const bloque = document.createElement("div");
+      bloque.className = "text";
+      const l = document.createElement("div");
+      l.className = "label"; l.textContent = d.etiqueta;
+      const v = document.createElement("div");
+      v.className = "value"; v.textContent = d.valor;
+      bloque.append(l, v);
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = "Copiar";
+      b.setAttribute("aria-label", "Copiar " + d.etiqueta);
+      b.addEventListener("click", async () => {
+        if (await copiar(d.valor)) marcar(b, "Copiar", d.etiqueta + " copiado");
+        else estado.textContent = "No se pudo copiar. Mantén presionado el dato para copiarlo.";
+      });
+      fila.append(bloque, b);
+      lista.appendChild(fila);
+    });
+
+    const todo = document.getElementById("copiarTodo");
+    todo.addEventListener("click", async () => {
+      const texto = DATOS.map(d => d.etiqueta + ": " + d.valor).join("\n");
+      if (await copiar(texto)) marcar(todo, "Copiar todos los datos", "Todos los datos copiados");
+      else estado.textContent = "No se pudo copiar. Copia los datos uno a uno.";
+    });
+  }
+</script>
+</body>
+</html>
